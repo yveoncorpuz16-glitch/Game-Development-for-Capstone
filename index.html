@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>LAB BREACH · Find the Insider Threat</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- ============ TITLE ============ -->
+<div id="title" class="screen">
+  <div class="panel title-panel">
+    <div class="logo">LAB<span>BREACH</span></div>
+    <div class="tagline">An insider is sabotaging the IT lab. Fix the systems, learn the skills, and vote out the threat.</div>
+    <label class="field">Your name
+      <input id="nameInput" maxlength="14" placeholder="e.g. Yveon" autocomplete="off">
+    </label>
+    <div class="row">
+      <button id="btnCreate" class="btn primary">Create Room</button>
+      <button id="btnSolo" class="btn">Play Solo vs Bots</button>
+    </div>
+    <div class="or">or join a classmate's room</div>
+    <div class="row">
+      <input id="codeInput" maxlength="4" placeholder="CODE" autocomplete="off" class="code-input">
+      <button id="btnJoin" class="btn">Join</button>
+    </div>
+    <div id="titleErr" class="err"></div>
+    <details class="how">
+      <summary>How to play</summary>
+      <ul>
+        <li><b>Crew:</b> complete your maintenance tasks (they teach real IT and security skills), patch vulnerable PCs, and fix sabotage before time runs out.</li>
+        <li><b>Insider:</b> plant vulnerabilities, trigger sabotage, and avoid getting caught. You can spoof a badge scan twice per game.</li>
+        <li><b>Meetings:</b> read the incident logs (badge scans and room occupancy), discuss, then vote. Logs can be incomplete or spoofed, so think critically.</li>
+        <li><b>Controls:</b> WASD / arrows to move · E use · R report · Q plant (insider) · F sabotage (insider) · X spoof (insider) · M map · Enter chat.</li>
+      </ul>
+    </details>
+  </div>
+</div>
+
+<!-- ============ LOBBY ============ -->
+<div id="lobby" class="screen hidden">
+  <div class="panel lobby-panel">
+    <div class="lobby-top">
+      <div>
+        <div class="muted">Room code</div>
+        <div id="roomCode" class="room-code">----</div>
+      </div>
+      <button id="btnCopy" class="btn small">Copy invite link</button>
+    </div>
+    <div id="lobbyPlayers" class="lobby-players"></div>
+    <div id="hostControls" class="host-controls hidden">
+      <div class="row wrap">
+        <button id="btnAddBot" class="btn small">+ Add bot</button>
+        <button id="btnRemBot" class="btn small">− Remove bot</button>
+        <label class="inline">Insiders
+          <select id="setImp"><option value="1">1</option><option value="2">2 (8+ players)</option></select>
+        </label>
+        <label class="inline">Tasks each
+          <select id="setTasks"><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option></select>
+        </label>
+      </div>
+      <button id="btnStart" class="btn primary big">Start Game</button>
+    </div>
+    <div id="waitHost" class="muted center hidden">Waiting for the host to start…</div>
+    <div id="lobbyErr" class="err"></div>
+  </div>
+</div>
+
+<!-- ============ HUD ============ -->
+<div id="hud" class="hidden">
+  <div id="tasksPanel" class="panel hud-tasks">
+    <div class="hud-h" id="roleTag">CREW</div>
+    <div class="hud-sub" id="taskHeader">Your tasks</div>
+    <ul id="taskList"></ul>
+    <div id="insiderInfo" class="insider-info hidden"></div>
+  </div>
+  <div class="hud-bars">
+    <div class="bar-wrap"><div class="bar-label"><span>Team progress</span><span id="progTxt">0/0</span></div><div class="bar"><div id="progBar" class="fill prog"></div></div></div>
+    <div class="bar-wrap"><div class="bar-label"><span>System integrity</span><span id="integTxt">100%</span></div><div class="bar"><div id="integBar" class="fill integ"></div></div></div>
+  </div>
+  <div id="alertBar" class="alert-bar hidden"></div>
+  <div id="ghostTag" class="ghost-tag hidden">You were ejected. You can still finish tasks as a ghost.</div>
+  <div class="hud-btns">
+    <button id="btnMap" class="gbtn" title="Map (M)"><span>🗺️</span><i>MAP</i></button>
+    <button id="btnSpoof" class="gbtn insider hidden" title="Spoof next badge log (X)"><span>🎭</span><i>SPOOF</i></button>
+    <button id="btnSab" class="gbtn insider hidden" title="Sabotage (F)"><span>💥</span><i>SABOTAGE</i></button>
+    <button id="btnPlant" class="gbtn insider hidden" title="Plant vulnerability (Q)"><span>🐛</span><i>PLANT</i></button>
+    <button id="btnEmerg" class="gbtn hidden" title="Emergency meeting"><span>🚨</span><i>MEETING</i></button>
+    <button id="btnReport" class="gbtn" title="Report vulnerability (R)"><span>📢</span><i>REPORT</i></button>
+    <button id="btnUse" class="gbtn use" title="Use (E)"><span>🖱️</span><i>USE</i></button>
+  </div>
+  <div id="toast" class="toast"></div>
+</div>
+
+<!-- ============ MODALS ============ -->
+<div id="modal" class="overlay hidden"><div id="modalBox" class="panel mg"></div></div>
+<div id="mapModal" class="overlay hidden"><div class="panel"><canvas id="mapCanvas"></canvas><div class="muted center">Yellow dots are your tasks · press M or click to close</div></div></div>
+<div id="sabMenu" class="overlay hidden"><div class="panel sab-menu"><div class="hud-h">Choose a sabotage</div><div id="sabList"></div><button class="btn small" id="sabCancel">Cancel</button></div></div>
+
+<div id="roleReveal" class="overlay hidden"><div id="roleBox" class="role-box"></div></div>
+
+<!-- ============ MEETING ============ -->
+<div id="meeting" class="overlay meeting hidden">
+  <div class="meet-wrap">
+    <div class="meet-head">
+      <div><div class="hud-h" id="meetTitle">Incident Response Briefing</div><div class="muted" id="meetSub"></div></div>
+      <div class="meet-timer"><span id="meetStage">DISCUSS</span> <b id="meetTime">40</b>s</div>
+    </div>
+    <div class="meet-grid">
+      <div class="panel meet-logs"><div class="hud-sub">System logs</div><div id="logList"></div><div class="hint">Badge scans only show who entered a room. Occupancy is a motion sensor count. Logs can be incomplete or spoofed.</div></div>
+      <div class="panel meet-chat"><div class="hud-sub">Discussion</div><div id="chatLog" class="chat-log"></div>
+        <form id="chatForm" class="row"><input id="chatInput" maxlength="120" placeholder="Type a message…" autocomplete="off"><button class="btn small">Send</button></form></div>
+      <div class="panel meet-vote"><div class="hud-sub">Vote out the insider</div><div id="voteList"></div><button id="btnSkip" class="btn small">Skip vote</button><div id="voteNote" class="hint"></div></div>
+    </div>
+  </div>
+  <div id="resultCard" class="result-card hidden"></div>
+</div>
+
+<!-- ============ END ============ -->
+<div id="end" class="overlay hidden"><div class="panel end-panel" id="endBox"></div></div>
+
+<script src="/shared/map.js"></script>
+<script src="/shared/taskdefs.js"></script>
+<script src="content.js"></script>
+<script src="minigames.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
