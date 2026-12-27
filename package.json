@@ -1,0 +1,14 @@
+{
+  "name": "lab-breach",
+  "version": "1.0.0",
+  "description": "LAB BREACH - a multiplayer social-deduction game that teaches computer literacy and cybersecurity awareness.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/simulate.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "license": "MIT"
+}
